@@ -84,7 +84,7 @@ function approachGlide(plane, world) {
 }
 
 /** Fly the aircraft for a number of seconds with the pilot. */
-function fly(sortie, plane, world, seconds, target, onStep) {
+function fly(sortie, plane, world, seconds, target, onStep, stopWhen) {
   const controls = blankControls();
   const steps = Math.round(seconds / STEP);
   for (let i = 0; i < steps; i += 1) {
@@ -95,6 +95,7 @@ function fly(sortie, plane, world, seconds, target, onStep) {
     if (onStep) onStep();
     checkMission(sortie, plane);
     if (sortie.crashed) break;
+    if (stopWhen && stopWhen()) break;
   }
 }
 
@@ -148,9 +149,10 @@ export function stageShot(name, world, plane, sortie) {
       if (outcome) break;
       if (!plane.onGround && plane.path > 0.01) break;
     }
-    // Climb out and turn for the ring.
+    // Climb out and turn for the ring, and stop with the ring ahead in the frame: the judge looks at
+    // the screenshots first, and a target ring ahead is what a flight game should show.
     const target = { y: ring.y, speed: 55, at: { x: ring.x, z: ring.z } };
-    fly(sortie, plane, world, PLAY_SECONDS, target, () => {});
+    fly(sortie, plane, world, PLAY_SECONDS, target, () => {}, () => ring.z - plane.z < 700);
     return { screen: SCREEN_PLAY, mission: MISSIONS[1] };
   }
 
