@@ -102,6 +102,8 @@ export function createGame(canvas) {
     }
     camera.yaw = controls.lookYaw;
     camera.pitch = controls.lookPitch;
+    camera.lookYaw = controls.lookYaw;
+    camera.lookPitch = controls.lookPitch;
     sortie.score = sortieScore(sortie, plane);
     render(context, {
       plane,
@@ -181,7 +183,7 @@ export function boot() {
       mission,
       screen,
       best: 0,
-      camera: { yaw: 0, pitch: 0 },
+      camera: { yaw: 0, pitch: 0, lookYaw: 0, lookPitch: 0 },
     });
     document.getElementById('status').textContent = `Coast Flight screenshot: ${shot}.`;
     return;
@@ -190,3 +192,6 @@ export function boot() {
   const game = createGame(canvas);
   game.start();
 }
+
+// The game starts when the page loads.
+boot();

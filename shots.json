@@ -1,0 +1,14 @@
+[
+  {
+    "name": "1-departure.jpg",
+    "query": "?shot=start"
+  },
+  {
+    "name": "2-over-the-coast.jpg",
+    "query": "?shot=play"
+  },
+  {
+    "name": "3-on-final.jpg",
+    "query": "?shot=end"
+  }
+]

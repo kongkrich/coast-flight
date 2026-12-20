@@ -25,7 +25,7 @@ function drawSky(context, horizonY) {
 
 /** The sun's glow on the horizon, low and warm. */
 function drawSun(context, horizonY, camera) {
-  const x = FIELD.width * 0.72 - camera.yaw * 340;
+  const x = FIELD.width * 0.72 - (camera.yaw ?? 0) * 340;
   const y = horizonY - 46;
   const glow = context.createRadialGradient(x, y, 4, x, y, 190);
   glow.addColorStop(0, 'rgba(255, 214, 150, 0.85)');
@@ -495,7 +495,8 @@ export function render(context, state) {
   context.fillStyle = PALETTE.skyTop;
   context.fillRect(0, 0, FIELD.width, FIELD.height);
 
-  const horizonY = FIELD.height * (0.40 + camera.lookPitch * 0.4);
+  const look = camera.lookPitch ?? 0;
+  const horizonY = FIELD.height * (0.40 + look * 0.4);
   drawSky(context, horizonY);
   drawSun(context, horizonY, camera);
   drawFarRange(context, horizonY, camera, plane.z * 1.6);
