@@ -94,7 +94,7 @@ export function buildRings(strips) {
       z,
       // The rings are near the flight path, so a pilot can line up on them: a small sideways offset
       // and a height that descends gently with the terrain.
-      x: Math.sin(i * 2.1) * 110,
+      x: Math.sin(i * 2.1) * 60,
       // The rings sit between the ground and the cruise height, so they are reachable on the way out.
       y: Math.max(terrainHeight(z) + 90, seaLevel(z) + 150),
       radius: 120,

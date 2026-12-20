@@ -5,7 +5,7 @@
 // Run it with: node tools/flight-test.mjs
 
 import { createWorld, groundHeight } from '../game/src/world.js';
-import { createAircraft, stepFlight, trimSpeed } from '../game/src/flight-physics.js';
+import { createAircraft, stepFlight, trimSpeed, windAt } from '../game/src/flight-physics.js';
 import { createSortie, checkMission, currentMission } from '../game/src/mission.js';
 
 const STEP = 1 / 60;
@@ -57,12 +57,23 @@ function pilot(plane, world, target) {
       // The target is behind: the aircraft turns round towards it and flies a circle back to it.
       bearing = Math.atan2(dx, dz);
     } else {
-      // The lead: aim at a point beside the target, so the turn is already made on arrival.
-      const lead = Math.min(1200, dz);
-      bearing = Math.atan2(dx * (1200 / Math.max(1, dz)), lead);
+      // The aircraft aims at a point on the target's line, some way short of the target, so that it
+      // arrives on the line rather than crossing it at an angle.
+      const lead = Math.min(700, Math.max(120, dz));
+      bearing = Math.atan2(dx * (lead / Math.max(1, dz)), lead);
     }
   }
-  void bearing;
+  // The pilot crabs into the wind, as a real pilot does: it aims the nose a little to the side of the
+  // track it wants, so the crosswind does not carry the aircraft off the line.
+  if (target.at) {
+    const wind = windAt(plane.x, plane.z, plane.time);
+    // The wind pushes the aircraft towards +x, so the nose points a little towards -x to hold the line.
+    // The correction grows with how far off the line the aircraft is, so it comes back to it.
+    const off = plane.x - target.at.x;
+    const crab = Math.asin(Math.max(-0.5, Math.min(0.5, wind.cross / Math.max(12, plane.speed))));
+    bearing -= crab;
+    bearing -= Math.atan(Math.max(-0.9, Math.min(0.9, off / 220)));
+  }
   let error = bearing - plane.heading;
   while (error > Math.PI) error -= Math.PI * 2;
   while (error < -Math.PI) error += Math.PI * 2;

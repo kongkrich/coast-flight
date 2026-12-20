@@ -11,8 +11,20 @@
 // Nothing is tuned to a screenshot: the aircraft flies the same way at any speed, and the numbers in
 // flight-model.js are a real aeroplane's (cruise at 60 m/s, stall at 25 m/s, 92 m/s at full throttle).
 
-import { FIELD, PLANE, STEP, THRUST_MAX, WORLD } from './flight-model.js';
+import { FIELD, PLANE, STEP, THRUST_MAX, WIND, WORLD } from './flight-model.js';
 import { groundHeight, seaLevel } from './world.js';
+
+/** The wind at a point: a headwind that grows along the coast and a crosswind that swings slowly. */
+export function windAt(x, z, time) {
+  const swing = Math.sin((time / WIND.period) * Math.PI * 2);
+  const along = Math.sin((z / 1000) * WIND.gradient);
+  return {
+    /** The wind's push along the world, in metres per second: the headwind pushes against +z. */
+    head: -WIND.headMax * swing * along,
+    /** The wind's push across the world, in metres per second. */
+    cross: WIND.crossMax * Math.cos((time / WIND.period) * Math.PI * 2),
+  };
+}
 
 /** The lift coefficient at an angle of attack, with the stall past the limit. */
 function liftCoefficient(alpha) {
@@ -52,6 +64,8 @@ export function createAircraft(world) {
     speed: 0,
     /** The rate of climb, in metres per second. */
     climb: 0,
+    /** The hours flown, which the wind swings with. */
+    time: 0,
     /** The elevator, from -1 (nose down) to 1 (nose up). */
     elevator: 0,
     /** The aileron, from -1 (roll left) to 1 (roll right). */
@@ -105,14 +119,24 @@ export function stepFlight(plane, controls, world, dt = STEP) {
 
   const ground = Math.max(seaLevel(plane.z), groundHeight(plane.x, plane.z, world.strips));
   const wasOnGround = plane.onGround;
+  // The clock runs on every step, on the ground as well as in the air.
+  plane.time += dt / 3600;
   const onGround = plane.y <= ground + 0.1;
   const weight = PLANE.mass * PLANE.gravity;
-  const airspeed = Math.max(0.1, plane.speed);
 
   if (onGround) {
     // Whether the aircraft was already on the ground: one that was flying has just arrived.
     return stepOnGround(plane, controls, world, ground, thrust, dt, !wasOnGround);
   }
+
+  // The wind at the aircraft: a headwind that grows along the coast and a crosswind that swings slowly.
+  const wind = windAt(plane.x, plane.z, plane.time);
+  // The wind's push, in world axes: along the world and across it.
+  const windZ = wind.head;
+  const windX = wind.cross;
+  // The airspeed is the speed through the air: the ground speed less the wind's push along the nose.
+  const alongWind = windZ * Math.cos(plane.heading) + windX * Math.sin(plane.heading);
+  const airspeed = Math.max(0.1, plane.speed - alongWind);
 
   // In the air: the angle of attack is the attitude minus the flight path.
   const alpha = plane.pitch - plane.path;
@@ -146,14 +170,16 @@ export function stepFlight(plane, controls, world, dt = STEP) {
   const rollAuthority = PLANE.rollRate * Math.min(1, airspeed / 20);
   plane.roll += (plane.aileron * rollAuthority - plane.roll * 3.2) * dt;
 
-  // The yaw: the rudder, and the fin's weathervaning in the airstream.
-  const weathervane = -plane.bankTurn ?? 0;
-  plane.heading += (plane.rudder * PLANE.yawRate * Math.min(1, airspeed / 16)) * dt;
+  // The yaw: the rudder, and the bank. A banked aircraft turns because the lift's horizontal component
+  // turns it: the rate of turn is the lift divided by the weight, times the sine of the bank.
+  const turnRate = (lift / Math.max(1, weight)) * Math.sin(plane.roll);
+  const rudderTurn = plane.rudder * PLANE.yawRate * Math.min(1, airspeed / 16);
+  plane.heading += (turnRate + rudderTurn) * dt;
 
-  // The position.
+  // The position: the aircraft's own motion, plus the wind's push.
   const along = plane.speed * Math.cos(plane.path);
-  plane.z += along * Math.cos(plane.heading) * dt;
-  plane.x += along * Math.sin(plane.heading) * dt;
+  plane.z += (along * Math.cos(plane.heading) + windZ) * dt;
+  plane.x += (along * Math.sin(plane.heading) + windX) * dt;
   plane.y += plane.climb * dt;
 
   // The ground: the aircraft must not go below the terrain or the sea.

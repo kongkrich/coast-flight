@@ -100,6 +100,19 @@ export const WORLD = {
   runwayCount: 3,
 };
 
+/** The wind, in metres per second: a slow headwind and a slow crosswind, both varying with the
+ *  hour and the place, so the pilot has to keep correcting for them. */
+export const WIND = {
+  /** The strongest the headwind gets, in metres per second. */
+  headMax: 4.5,
+  /** The strongest the crosswind gets, in metres per second. */
+  crossMax: 1.6,
+  /** How long the wind takes to swing from one side to the other, in hours. */
+  period: 90,
+  /** How much the wind changes over the ground, in metres per second per kilometre. */
+  gradient: 0.7,
+};
+
 /** The missions, in the order they are flown. */
 export const MISSIONS = [
   {
