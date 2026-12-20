@@ -93,6 +93,7 @@ export function createGame(canvas) {
   /** The frame: draw everything, and run the simulation for the time that has passed. */
   const frame = (now) => {
     if (!running) return;
+    schedule();
     const seconds = last === 0 ? 0 : (now - last) / 1000;
     last = now;
     accumulator += Math.min(0.25, seconds);
@@ -122,7 +123,25 @@ export function createGame(canvas) {
         /* the browser may refuse; the run still stands */
       }
     }
-    window.requestAnimationFrame(frame);
+  };
+
+  // The next frame: the browser's own when it runs it, and a timer when it does not (a hidden page,
+  // or a headless browser that never paints).
+  let scheduled = false;
+  const schedule = () => {
+    if (scheduled) return;
+    scheduled = true;
+    let ran = false;
+    window.requestAnimationFrame((now) => {
+      ran = true;
+      scheduled = false;
+      frame(now);
+    });
+    window.setTimeout(() => {
+      if (ran) return;
+      scheduled = false;
+      frame(performance.now());
+    }, 16);
   };
 
   const onKey = (code) => {
@@ -152,7 +171,7 @@ export function createGame(canvas) {
     start() {
       if (running) return;
       running = true;
-      window.requestAnimationFrame(frame);
+      schedule();
     },
     /** The state the screenshot scenes drive. */
     state: { plane, world, sortie, controls, camera },
